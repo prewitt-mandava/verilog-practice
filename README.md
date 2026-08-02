@@ -1,7 +1,7 @@
 # verilog-practice
 
 Working through Verilog fundamentals from scratch as part of a self-directed 
-ramp-up targeting semiconductor internships (AMD, Nvidia) for junior year.
+ramp-up targeting semiconductor internships for junior year.
 
 ## What's here
 - HDLBits solutions with notes
@@ -10,7 +10,7 @@ ramp-up targeting semiconductor internships (AMD, Nvidia) for junior year.
 
 ## Tools
 - Icarus Verilog + GTKWave (local simulation)
-- EDA Playground (browser-based)
+- Vivado
 
 ## Goal
 Build enough Verilog fluency to move into serious portfolio projects:
