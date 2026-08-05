@@ -255,3 +255,100 @@ module top_module (
     assign out = ~{{5{a}},{5{b}},{5{c}},{5{d}},{5{e}}} ^ {5{a,b,c,d,e}};
 endmodule
 ```
+
+---
+
+# Session 4 — 2026/08/04
+
+## HDLBits — Modules: Hierarchy
+The subsection everything else rests on, composing designs from sub-modules.
+CPU, FIR, go-kart FPGA blocks are all instantiated modules wired together.
+
+### module
+Instantiate mod_a, connect by name, order-independent.
+```verilog
+module top_module ( input a, input b, output out );
+    mod_a instance1 (.in1(a), .in2(b), .out(out));
+endmodule
+```
+
+### module_pos
+Connect by position, left-to-right per the module's declaration order.
+This is Fragile as if the port list changes, every instantiation breaks.
+```verilog
+module top_module (
+    input a, input b, input c, input d,
+    output out1, output out2
+);
+    mod_a instance1 (out1, out2, a, b, c, d);
+endmodule
+```
+
+### module_name
+Connect by name, robust to port-list reordering. Preferred style.
+```verilog
+module top_module (
+    input a, input b, input c, input d,
+    output out1, output out2
+);
+    mod_a instance1 (.out1(out1), .out2(out2),
+                 .in1(a), .in2(b), .in3(c), .in4(d));
+endmodule
+```
+
+### module_shift
+Chain 3 D flip-flops into a shift register. Declare internal wires between stages. Clock feeds all instances.
+```verilog
+module top_module ( input clk, input d, output q );
+    wire d1, d2;
+    my_dff instance1 (.clk(clk), .d(d),  .q(d1));
+    my_dff instance2 (.clk(clk), .d(d1), .q(d2));
+    my_dff instance3 (.clk(clk), .d(d2), .q(q));
+endmodule
+```
+
+### module_shift8
+8-bit-wide shift register + 4:1 mux to select delay (0-3 cycles).
+Solved the mux with a ternary chain; the intended form is always/case
+(see below) — first brush with Procedures.
+```verilog
+module top_module (
+    input clk, input [7:0] d, input [1:0] sel, output [7:0] q
+);
+    wire [7:0] d1, d2, d3;
+    my_dff8 instance1 (.clk(clk), .d(d),  .q(d1));
+    my_dff8 instance2 (.clk(clk), .d(d1), .q(d2));
+    my_dff8 instance3 (.clk(clk), .d(d2), .q(d3));
+
+    assign q = (sel == 2'b00) ? d  :
+               (sel == 2'b01) ? d1 :
+               (sel == 2'b10) ? d2 : d3;
+endmodule
+```
+Cleaner mux form (case inside always) — the tool this problem was steering toward:
+```verilog
+    reg [7:0] q_reg;
+    always @(*) begin
+        case (sel)
+            2'b00: q_reg = d;
+            2'b01: q_reg = d1;
+            2'b10: q_reg = d2;
+            2'b11: q_reg = d3;
+        endcase
+    end
+    assign q = q_reg;
+```
+
+### module_add
+32-bit adder from two 16-bit add16 blocks. Ripple carry: cout of the
+lower block feeds cin of the upper. Same carry-chain pattern used in
+the FIR accumulator and CPU ALU.
+```verilog
+module top_module(
+    input [31:0] a, input [31:0] b, output [31:0] sum
+);
+    wire c1, c2;
+    add16 lower(.a(a[15:0]),  .b(b[15:0]),  .cin(1'b0), .sum(sum[15:0]),  .cout(c1));
+    add16 upper(.a(a[31:16]), .b(b[31:16]), .cin(c1),   .sum(sum[31:16]), .cout(c2));
+endmodule
+```
