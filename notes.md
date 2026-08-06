@@ -352,3 +352,93 @@ module top_module(
     add16 upper(.a(a[31:16]), .b(b[31:16]), .cin(c1),   .sum(sum[31:16]), .cout(c2));
 endmodule
 ```
+
+---
+
+# Session 5 — 2026/08/05
+
+## HDLBits — More hierarchy + first Procedures
+
+### module_fadd
+Full adder built from scratch, instantiated 3 levels deep (top -> add16 -> add1).
+This carry logic is the core of the CPU ALU.
+```verilog
+module top_module (
+    input [31:0] a, input [31:0] b, output [31:0] sum
+);
+    wire c1, c2;
+    add16 lower(.a(a[15:0]),  .b(b[15:0]),  .cin(1'b0), .sum(sum[15:0]),  .cout(c1));
+    add16 upper(.a(a[31:16]), .b(b[31:16]), .cin(c1),   .sum(sum[31:16]), .cout(c2));
+endmodule
+
+module add1 ( input a, input b, input cin, output sum, output cout );
+    assign sum  = a ^ b ^ cin;
+    assign cout = a&b | a&cin | b&cin;
+endmodule
+```
+
+### module_cseladd
+Carry-select adder. KEY IDEA: ripple-carry is slow (each stage waits on the
+previous carry). Duplicate the upper adder for cin=0 and cin=1, compute both
+in parallel, mux the correct one when the real carry arrives.
+Trades AREA (2 adders) for SPEED (shorter critical path).
+```verilog
+module top_module(
+    input [31:0] a, input [31:0] b, output [31:0] sum
+);
+    wire c1, c2, c3;
+    wire [15:0] s1, s2;
+    add16 lower  (.a(a[15:0]),  .b(b[15:0]),  .cin(1'b0), .sum(sum[15:0]), .cout(c1));
+    add16 upper1 (.a(a[31:16]), .b(b[31:16]), .cin(1'b0), .sum(s1),        .cout(c2));
+    add16 upper2 (.a(a[31:16]), .b(b[31:16]), .cin(1'b1), .sum(s2),        .cout(c3));
+    assign sum[31:16] = c1 ? s2 : s1;
+endmodule
+```
+
+### module_addsub
+Adder-subtractor. XOR as a programmable inverter: b ^ {32{sub}} inverts b when
+sub=1. Feed sub into cin too which is the "+1" for two's-complement subtract.
+```verilog
+module top_module(
+    input [31:0] a, input [31:0] b, input sub, output [31:0] sum
+);
+    wire c1, c2;
+    wire [31:0] s1;
+    assign s1 = b ^ {32{sub}};
+    add16 lower(.a(a[15:0]),  .b(s1[15:0]),  .cin(sub), .sum(sum[15:0]),  .cout(c1));
+    add16 upper(.a(a[31:16]), .b(s1[31:16]), .cin(c1),  .sum(sum[31:16]), .cout(c2));
+endmodule
+```
+
+## Procedures — always blocks
+
+### alwaysblock1
+Combinational always block == assign statement. Same hardware, different syntax.
+always @(*) for combinational. LHS of assign = wire; LHS in always = reg.
+```verilog
+module top_module(
+    input a, input b,
+    output wire out_assign,
+    output reg out_alwaysblock
+);
+    assign out_assign = a & b;
+    always @(*) out_alwaysblock = a & b;
+endmodule
+```
+
+### alwaysblock2
+THE big rule: blocking (=) in combinational always, non-blocking (<=) in clocked.
+always @(posedge clk) creates a flip-flop and output delayed by one clock.
+First flip-flop I've written.
+```verilog
+module top_module(
+    input clk, input a, input b,
+    output wire out_assign,
+    output reg out_always_comb,
+    output reg out_always_ff
+);
+    assign out_assign = a ^ b;
+    always @(*) out_always_comb = a ^ b;
+    always @(posedge clk) out_always_ff <= a ^ b;
+endmodule
+```
