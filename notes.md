@@ -357,7 +357,7 @@ endmodule
 
 # Session 5 — 2026/08/05
 
-## HDLBits — More hierarchy + first Procedures
+## HDLBits — More hierarchy, first Procedures
 
 ### module_fadd
 Full adder built from scratch, instantiated 3 levels deep (top -> add16 -> add1).
@@ -441,4 +441,171 @@ module top_module(
     always @(*) out_always_comb = a ^ b;
     always @(posedge clk) out_always_ff <= a ^ b;
 endmodule
+```
+
+---
+
+# Session 6 — 2026/08/06
+
+## HDLBits — Procedures (if/case), More Features (reduction, generate)
+
+### always_if
+if statement = 2:1 mux. Combinational only if `out` is ALWAYS assigned.
+```verilog
+    assign out_assign = (sel_b1 & sel_b2) ? b : a;
+    always @(*) begin
+        if (sel_b1 & sel_b2) out_always = b;
+        else                 out_always = a;
+    end
+```
+
+### always_if2
+LATCH AVOIDANCE (key concept). Missing else -> "keep output unchanged" ->
+inferred latch = bug. Fix: assign every output in every path (add else).
+```verilog
+    always @(*) begin
+        if (cpu_overheated) shut_off_computer = 1;
+        else                shut_off_computer = 0;
+    end
+    always @(*) begin
+        if (~arrived) keep_driving = ~gas_tank_empty;
+        else          keep_driving = 0;
+    end
+```
+
+### always_case
+6:1 mux via case. Needs default to avoid a latch.
+```verilog
+    always @(*) begin
+        case (sel)
+            3'b000: out = data0;
+            3'b001: out = data1;
+            3'b010: out = data2;
+            3'b011: out = data3;
+            3'b100: out = data4;
+            3'b101: out = data5;
+            default: out = 4'b0000;
+        endcase
+    end
+```
+
+### always_case2
+4-bit priority encoder — position of first high bit. Full 16-case version.
+(casez does this far more compactly — see below.)
+
+### always_casez
+8-bit priority encoder with casez. z bits = don't-care -> 256 cases collapse
+to 9. First match wins = priority is encoded by ordering.
+```verilog
+    always @(*) begin
+        casez (in)
+            8'bzzzzzzz1: pos = 3'd0;
+            8'bzzzzzz10: pos = 3'd1;
+            8'bzzzzz100: pos = 3'd2;
+            8'bzzzz1000: pos = 3'd3;
+            8'bzzz10000: pos = 3'd4;
+            8'bzz100000: pos = 3'd5;
+            8'bz1000000: pos = 3'd6;
+            8'b10000000: pos = 3'd7;
+            default:     pos = 3'd0;
+        endcase
+    end
+```
+
+### always_nolatches
+BEST latch-avoidance pattern: assign all outputs a default (0) BEFORE the case,
+then override on match. Makes a default: item unnecessary and latches impossible.
+```verilog
+    always @(*) begin
+        up=0; down=0; left=0; right=0;
+        case (scancode)
+            16'he06b: left  = 1;
+            16'he072: down  = 1;
+            16'he074: right = 1;
+            16'he075: up    = 1;
+        endcase
+    end
+```
+
+### conditional
+4-way min from composed 2-way min muxes (ternary). Intermediate wires.
+```verilog
+    wire [7:0] min1, min2;
+    assign min1 = (a < b) ? a : b;
+    assign min2 = (c < d) ? c : d;
+    assign min  = (min1 < min2) ? min1 : min2;
+```
+
+### reduction
+Parity = XOR of all bits via reduction operator.
+```verilog
+    assign parity = ^in;
+```
+
+### gates100
+100-input gates — reduction operators (no way I'm typing 100 &'s).
+```verilog
+    assign out_and = &in;
+    assign out_or  = |in;
+    assign out_xor = ^in;
+```
+
+### vector100r
+Reverse 100 bits with a for loop in a combinational always block.
+```verilog
+    integer i;
+    always @(*)
+        for (i=0; i<100; i=i+1)
+            out[i] = in[99-i];
+```
+
+### popcount255
+Count 1s by summing bits in a loop. (Note: `int` and `$bits` are SystemVerilog.)
+```verilog
+    integer i;
+    always @(*) begin
+        out = 0;
+        for (i=0; i<255; i=i+1)
+            out = out + in[i];
+    end
+```
+
+### adder100i
+100-bit ripple-carry adder. KEY: genvar/generate to instantiate 100 full adders
+programmatically instead of by hand. This is how wide datapaths (FIR MAC chain)
+get built.
+```verilog
+    genvar i;
+    generate
+        for (i=0; i<100; i=i+1) begin : fa_chain
+            if (i==0)
+                fadd fa (.a(a[i]), .b(b[i]), .cin(cin),       .sum(sum[i]), .cout(cout[i]));
+            else
+                fadd fa (.a(a[i]), .b(b[i]), .cin(cout[i-1]), .sum(sum[i]), .cout(cout[i]));
+        end
+    endgenerate
+
+    module fadd(input a, input b, input cin, output sum, output cout);
+        assign sum  = a ^ b ^ cin;
+        assign cout = (a & b) | (cin & (a ^ b));
+    endmodule
+```
+
+### bcdadd100
+100-digit BCD ripple-carry adder. generate + indexed part-select a[4*i+3 -: 4]
+to slice the i-th 4-bit nibble out of the packed 400-bit vector.
+```verilog
+    wire [99:0] carry;
+    genvar i;
+    generate
+        for (i=0; i<100; i=i+1) begin : bcd_chain
+            if (i==0)
+                bcd_fadd fa (.a(a[3:0]), .b(b[3:0]), .cin(cin),
+                             .cout(carry[0]), .sum(sum[3:0]));
+            else
+                bcd_fadd fa (.a(a[4*i+3 -: 4]), .b(b[4*i+3 -: 4]), .cin(carry[i-1]),
+                             .cout(carry[i]), .sum(sum[4*i+3 -: 4]));
+        end
+    endgenerate
+    assign cout = carry[99];
 ```
