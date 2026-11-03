@@ -1,5 +1,5 @@
 module parameterized_counter #(parameter WIDTH = 27, parameter MAX = 99999999) (
-    input wire clk,
+    input clk,
     input rst,
     input en,
     output [WIDTH-1:0] count,
