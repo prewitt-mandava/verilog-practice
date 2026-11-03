@@ -1,0 +1,52 @@
+#! /c/Source/iverilog-install/bin/vvp
+:ivl_version "12.0 (devel)" "(s20150603-1539-g2693dd32b)";
+:ivl_delay_selection "TYPICAL";
+:vpi_time_precision + 0;
+:vpi_module "C:\iverilog\lib\ivl\system.vpi";
+:vpi_module "C:\iverilog\lib\ivl\vhdl_sys.vpi";
+:vpi_module "C:\iverilog\lib\ivl\vhdl_textio.vpi";
+:vpi_module "C:\iverilog\lib\ivl\v2005_math.vpi";
+:vpi_module "C:\iverilog\lib\ivl\va_math.vpi";
+S_0000020ec3202ca0 .scope module, "rising_edge_detector" "rising_edge_detector" 2 1;
+ .timescale 0 0;
+    .port_info 0 /INPUT 1 "clk";
+    .port_info 1 /INPUT 1 "rst";
+    .port_info 2 /INPUT 1 "in";
+    .port_info 3 /OUTPUT 1 "pulse";
+L_0000020ec32030b0 .functor NOT 1, v0000020ec327bc20_0, C4<0>, C4<0>, C4<0>;
+L_0000020ec3203600 .functor AND 1, v0000020ec327bcc0_0, L_0000020ec32030b0, C4<1>, C4<1>;
+v0000020ec32033e0_0 .net *"_ivl_0", 0 0, L_0000020ec32030b0;  1 drivers
+o0000020ec3236fe8 .functor BUFZ 1, C4<z>; HiZ drive
+v0000020ec3202e30_0 .net "clk", 0 0, o0000020ec3236fe8;  0 drivers
+o0000020ec3237018 .functor BUFZ 1, C4<z>; HiZ drive
+v0000020ec3202ed0_0 .net "in", 0 0, o0000020ec3237018;  0 drivers
+v0000020ec3202f70_0 .net "pulse", 0 0, L_0000020ec3203600;  1 drivers
+o0000020ec3237078 .functor BUFZ 1, C4<z>; HiZ drive
+v0000020ec3203010_0 .net "rst", 0 0, o0000020ec3237078;  0 drivers
+v0000020ec327bc20_0 .var "tap0", 0 0;
+v0000020ec327bcc0_0 .var "tap1", 0 0;
+E_0000020ec31e8d60 .event posedge, v0000020ec3203010_0, v0000020ec3202e30_0;
+    .scope S_0000020ec3202ca0;
+T_0 ;
+    %wait E_0000020ec31e8d60;
+    %load/vec4 v0000020ec3203010_0;
+    %flag_set/vec4 8;
+    %jmp/0xz  T_0.0, 8;
+    %pushi/vec4 0, 0, 1;
+    %assign/vec4 v0000020ec327bc20_0, 0;
+    %pushi/vec4 0, 0, 1;
+    %assign/vec4 v0000020ec327bcc0_0, 0;
+    %jmp T_0.1;
+T_0.0 ;
+    %load/vec4 v0000020ec3202ed0_0;
+    %assign/vec4 v0000020ec327bc20_0, 0;
+    %load/vec4 v0000020ec327bc20_0;
+    %assign/vec4 v0000020ec327bcc0_0, 0;
+T_0.1 ;
+    %jmp T_0;
+    .thread T_0;
+# The file index is used to find the file name in the following table.
+:file_names 3;
+    "N/A";
+    "<interactive>";
+    "rising_edge_detector.v";
