@@ -16,5 +16,5 @@ module rising_edge_detector (
         end
     end
 
-    assign pulse = tap1 & ~tap0;
+    assign pulse = ~tap1 & tap0;
 endmodule

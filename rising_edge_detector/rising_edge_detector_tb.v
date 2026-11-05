@@ -18,15 +18,25 @@ module rising_edge_detector_tb;
         $dumpfile("rising_edge_detector_tb.vcd");
         $dumpvars(0, rising_edge_detector_tb);
 
-        in = 1'b1; rst = 1'b0; 
+
+        in = 1'b1; rst = 1'b1; 
+        #10;
+        rst = 1'b0;
         repeat(10) @(posedge clk);
         in = 1'b0;
+        #20;
+        in = 1'b1;
+        #30;
+        in = 1'b0;
         #10;
         in = 1'b1;
         #10;
         in = 1'b0;
         #10;
         in = 1'b1;
+        #20;
+        in = 1'b0;
+        #10;
         $finish;
     end
 endmodule
