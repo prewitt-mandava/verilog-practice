@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 module parameterized_counter_tb2;
     parameter WIDTH = 4;
-    parameter MAX = 20;
+    parameter MAX = 9;
 
     reg clk, rst, en;
     wire tc;

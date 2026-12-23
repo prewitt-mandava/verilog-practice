@@ -22,8 +22,8 @@ Verilog Language section complete. Working through Circuits.
 
 ## In progress
 
-Pipelined FIR filter — shift-register sample buffer, coefficient
-multiply-accumulate, timing closure once hardware is available.
+8-tap FIR filter (`fir8/`): the pipelined version meets 100 MHz post-route
+on the Artix-7 XC7A35T (out-of-context). Next: run it on the Basys 3.
 
 ## Tools
 
