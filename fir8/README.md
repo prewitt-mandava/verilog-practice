@@ -13,6 +13,8 @@ This folder has two versions:
 |---|---|---|
 | `fir8.v` / `fir8_tb.v` | v1 | Combinational multiply-and-add, placeholder coefficients (all 16) |
 | `fir8_v2.v` / `fir8_v2_tb.v` | v2 | Pipelined multiply-and-add, symmetric low-pass coefficients |
+| `test_fir8_v2.py` / `fir8_v2_file_tb.v` | v2 | Self-checking Python test script and the testbench it runs |
+| `results.csv` | v2 | PASS/FAIL results from the last run of the test script |
 | `fir8.xdc` | both | Timing constraints: 100 MHz clock, I/O delays |
 | `synth.tcl` / `synth_v2.tcl` | v1 / v2 | Vivado synthesis and implementation scripts |
 
@@ -51,6 +53,12 @@ iverilog -o firtest_v2 fir8_v2.v fir8_v2_tb.v
 vvp firtest_v2
 ```
 
+Self-checking test for v2, also from this folder (needs Python 3, no extra packages):
+
+```
+python test_fir8_v2.py
+```
+
 Open the waveforms with `gtkwave fir8_tb.vcd` or `gtkwave fir8_v2_tb.vcd`.
 
 Synthesis and timing (Vivado, no board needed). In the Vivado Tcl Shell:
@@ -64,12 +72,25 @@ source synth_v2.tcl
 v1 writes `util_impl.rpt` and `timing_impl.rpt`; v2 writes `util_impl_v2.rpt` and `timing_impl_v2.rpt`.
 
 ## Verification
-Both testbenches run an impulse-response test: hold reset for 2 cycles, apply a single sample of `1` followed by zeros, and print `out` once per cycle. An impulse should make the filter read out its coefficients in order, then return to 0.
+### Impulse testbenches
+`fir8_tb.v` and `fir8_v2_tb.v` run an impulse-response test: hold reset for 2 cycles, apply a single sample of `1` followed by zeros, and print `out` once per cycle. An impulse should make the filter read out its coefficients in order, then return to 0.
 
 - **v1** (10 cycles): `out` = 16 on cycles 0–7, then 0.
 - **v2** (16 cycles): `out` = -3, 5, 29, 64, 64, 29, 5, -3 on cycles 4–11, with 0 before and after.
 
-Both match their coefficients. Results are currently checked by eye.
+Both match their coefficients. These two testbenches only print values, so they are checked by eye.
+
+### Python test script (v2 only)
+`test_fir8_v2.py` writes the input samples to `samples.txt` and simulates `fir8_v2.v` with `fir8_v2_file_tb.v`, which writes `out` to `output.txt` once per clock. The script calculates the expected output from the 8 coefficients, including the 4-clock latency, and compares every clock.
+
+| Test | Clocks | Input | Result |
+|---|---|---|---|
+| `impulse` | 13 | A single `1`, then zeros | PASS |
+| `random` | 1012 | 1000 random samples from -128 to 127 | PASS |
+| `full_scale` | 60 | Runs of 127 and -128, then the patterns that give the largest and smallest possible outputs (25,660 and -25,850) | PASS |
+| `en_low` | 1012 | 1000 random samples with `en` randomly going low | PASS |
+
+Every test ends with 12 zeros so the last samples make it all the way through the pipeline. The random tests use a fixed seed, so every run uses the same inputs.
 
 ## Design Notes
 - **v2 pipeline stages:** shift register → products → first adder level (4 sums) → second adder level (2 sums) → output register.
@@ -102,7 +123,7 @@ Post-route results from Vivado 2025.2, out-of-context, part `xc7a35tcpg236-1`, 1
 - v2 doesn't use the coefficient symmetry. Since h[0] = h[7], h[1] = h[6], and so on, the matching samples could be added together first and then multiplied, which would need 4 multipliers instead of 8. The DSP48E1 slices on the Artix-7 have a built-in pre-adder for this.
 - v1's coefficients are all identical, so its impulse test cannot detect taps wired in the wrong order.
 - The output width is hardcoded at 19 bits, and v2's adder tree is written out for exactly 8 taps. Changing `TAPS` or `BIT_WIDTH` will not work without rewriting the datapath.
-- The testbenches are not self-checking; they print values rather than reporting PASS/FAIL.
-- Only the impulse response is tested. There is no test of `en` going low mid-stream or of a full-scale input.
+- Only v2 has a self-checking test. v1 is only tested with an impulse, checked by eye.
+- Reset is only tested at the start of a simulation, not mid-stream.
 - Max clock frequency hasn't been measured. v2 has only been checked at 100 MHz.
 - Synthesized out-of-context only; not yet run on the Basys 3.

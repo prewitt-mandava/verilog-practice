@@ -1,0 +1,5 @@
+test,clocks,errors,result
+impulse,13,0,PASS
+random,1012,0,PASS
+full_scale,60,0,PASS
+en_low,1012,0,PASS
