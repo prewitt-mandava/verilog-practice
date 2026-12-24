@@ -5,13 +5,17 @@ design internships. Started August 2026.
 
 ## Designs
 
-Each folder holds a module, its testbench, and a short README.
+Each folder holds a module and its testbench. `fir8/` and
+`rising_edge_detector/` also have their own READMEs.
 
 | Folder | What it is |
 |---|---|
 | `mux2/` | 2:1 mux — first working sim loop |
-| `reg8/` | 8-bit register, synchronous reset with enable, reset priority |
-| `shift_buffer/` | Parameterized sample buffer for a FIR filter, all taps exposed in parallel |
+| `reg8/` | 8-bit register with enable and asynchronous active-low reset, reset priority |
+| `shift_buffer/` | 4-tap, 8-bit sample buffer for a FIR filter, all taps exposed in parallel |
+| `rising_edge_detector/` | One-clock pulse on each rising edge of a synchronous input |
+| `parameterized_counter/` | Up counter with enable, terminal count, and a self-checking testbench |
+| `fir8/` | 8-tap FIR filter, combinational (v1) and pipelined (v2), with Vivado timing reports |
 
 ## HDLBits
 

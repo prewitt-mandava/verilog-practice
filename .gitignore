@@ -7,6 +7,6 @@ firtest_v2
 clockInfo.txt
 dfx_runtime.txt
 *.jou
-*.logfirtest
+*.log
 samples.txt
 output.txt
